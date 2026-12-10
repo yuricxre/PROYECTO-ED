@@ -1,0 +1,180 @@
+@startuml DevStudio_UML
+
+skinparam classAttributeIconSize 0
+skinparam monochrome true
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+title Diagrama de Clases - DevStudio S.L. (Ingeniería Directa)
+
+' ============================================
+' ENUMERACIÓN
+' ============================================
+enum EstadoTarea {
+    PENDIENTE
+    EN_PROCESO
+    FINALIZADA
+}
+
+' ============================================
+' SUPERCLASE ABSTRACTA
+' ============================================
+abstract class Empleado {
+    # idEmpleado : String
+    # nombre : String
+    # tarifaHora : double
+    # disponible : boolean
+    + Empleado(idEmpleado : String, nombre : String, tarifaHora : double, disponible : boolean)
+    + {abstract} mostrarFicha() : void
+    + {abstract} puedeAsignarseAProyecto(proyectosActuales : int) : boolean
+    + calcularCosteJornada(horas : int) : double
+    + getIdEmpleado() : String
+    + getNombre() : String
+    + getTarifaHora() : double
+    + isDisponible() : boolean
+    + setDisponible(disponible : boolean) : void
+}
+
+' ============================================
+' SUBCLASES
+' ============================================
+class DesarrolladorJunior {
+    - tutorAsignado : DesarrolladorSenior
+    - proyectoAsignado : ProyectoSoftware
+    + DesarrolladorJunior(idEmpleado : String, nombre : String, tarifaHora : double)
+    + puedeAsignarseAProyecto(proyectosActuales : int) : boolean
+    + mostrarFicha() : void
+    + getProyectoAsignado() : ProyectoSoftware
+    + setProyectoAsignado(proyecto : ProyectoSoftware) : void
+    + setTutorAsignado(tutor : DesarrolladorSenior) : void
+}
+
+class DesarrolladorSenior {
+    - plusEspecialidad : double
+    - listaProyectos : ArrayList<ProyectoSoftware>
+    + DesarrolladorSenior(idEmpleado : String, nombre : String, tarifaHora : double, plusEspecialidad : double)
+    + calcularCosteJornada(horas : int) : double
+    + puedeAsignarseAProyecto(proyectosActuales : int) : boolean
+    + mostrarFicha() : void
+    + getListaProyectos() : ArrayList<ProyectoSoftware>
+}
+
+class ProjectManager {
+    - plusGestion : double
+    - listaProyectosLiderados : ArrayList<ProyectoSoftware>
+    + ProjectManager(idEmpleado : String, nombre : String, tarifaHora : double, plusGestion : double)
+    + calcularCosteJornada(horas : int) : double
+    + puedeAsignarseAProyecto(proyectosActuales : int) : boolean
+    + aprobarPresupuesto() : void
+    + evaluarRiesgoProyecto() : void
+    + mostrarFicha() : void
+    + getListaProyectosLiderados() : ArrayList<ProyectoSoftware>
+}
+
+' ============================================
+' CLASE TAREA
+' ============================================
+class Tarea {
+    - codigo : String
+    - descripcion : String
+    - horasEstimadas : int
+    - horasReales : int
+    - estado : EstadoTarea
+    - empleadoAsignado : Empleado
+    + Tarea(codigo : String, descripcion : String, horasEstimadas : int)
+    + imputarHoras(horas : int) : void
+    + asignarEmpleado(emp : Empleado) : void
+    + calcularCosteTarea() : double
+    + getCodigo() : String
+    + getHorasEstimadas() : int
+    + getHorasReales() : int
+    + getEstado() : EstadoTarea
+}
+
+' ============================================
+' CLASE PROYECTO
+' ============================================
+class ProyectoSoftware {
+    - nombreProyecto : String
+    - cliente : String
+    - presupuestoMaximo : double
+    - managerResponsable : ProjectManager
+    - equipoTrabajo : ArrayList<Empleado>
+    - listaTareas : ArrayList<Tarea>
+    + ProyectoSoftware(nombreProyecto : String, cliente : String, presupuestoMaximo : double)
+    + agregarEmpleado(emp : Empleado) : boolean
+    + agregarTarea(tarea : Tarea) : void
+    + calcularCosteTotal() : double
+    + calcularProgreso() : double
+    + generarInforme() : void
+}
+
+' ============================================
+' RELACIONES DE HERENCIA
+' ============================================
+Empleado <|-- DesarrolladorJunior
+Empleado <|-- DesarrolladorSenior
+Empleado <|-- ProjectManager
+
+' ============================================
+' RELACIONES DE ASOCIACIÓN / AGREGACIÓN
+' ============================================
+
+' ProyectoSoftware *-- ProjectManager (Composición/Agregación fuerte 1..1)
+ProyectoSoftware "1" o-- "1" ProjectManager : managerResponsable >
+
+' ProyectoSoftware o-- Empleado (Agregación del equipo 1..*)
+ProyectoSoftware "1" o-- "0..*" Empleado : equipoTrabajo >
+
+' ProyectoSoftware *-- Tarea (Composición 1..*)
+ProyectoSoftware "1" *-- "0..*" Tarea : listaTareas >
+
+' Tarea --> Empleado (Asociación 0..1 - Polimorfismo)
+Tarea "0..*" --> "0..1" Empleado : empleadoAsignado >
+
+' DesarrolladorJunior --> DesarrolladorSenior (Asociación de tutoría)
+DesarrolladorJunior "0..*" --> "0..1" DesarrolladorSenior : tutorAsignado >
+
+' DesarrolladorJunior --> ProyectoSoftware (Asociación 1 único proyecto)
+DesarrolladorJunior --> "0..1" ProyectoSoftware : proyectoAsignado >
+
+' ============================================
+' NOTAS UML - RESTRICCIONES DE NEGOCIO
+' ============================================
+note right of DesarrolladorJunior
+  **Regla de Negocio Crítica**
+  Un DesarrolladorJunior ÚNICAMENTE
+  puede estar asignado a **1 proyecto**
+  simultáneamente.
+  Si se intenta asignar a un segundo
+  proyecto, el sistema debe bloquear
+  la operación.
+end note
+
+note right of DesarrolladorSenior
+  **Regla de Negocio**
+  Un DesarrolladorSenior puede estar
+  asignado a **MÚLTIPLES proyectos**
+  a la vez (asignación múltiple).
+  Su coste incluye tarifa base +
+  plusEspecialidad.
+end note
+
+note right of ProjectManager
+  **Regla de Negocio**
+  Un ProjectManager puede liderar
+  **MÚLTIPLES proyectos** a la vez.
+  Su coste incluye tarifa base +
+  plusGestion.
+end note
+
+note bottom of Tarea
+  **Polimorfismo**
+  El método calcularCosteTarea()
+  invoca calcularCosteJornada()
+  sobre empleadoAsignado,
+  resolviendo en tiempo de ejecución
+  la subclase real (Junior/Senior/PM).
+end note
+
+@enduml
